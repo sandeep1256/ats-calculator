@@ -6,6 +6,7 @@
 <title>Plot Price Calculator</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <style>
   :root{
     --ink:#1c2b24;
@@ -408,6 +409,11 @@
 </div>
 
 <script>
+  // ---------------- SUPABASE SETUP ----------------
+  const SUPABASE_URL = 'https://semhqlftlgdxqgutsvpm.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_6RVaWA-F9O6xjbytVQsDjA_KHLiwUL3';
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
   const plotTypeGroup = document.getElementById('plotTypeGroup');
   const roadWidth = document.getElementById('roadWidth');
   const cornerPlot = document.getElementById('cornerPlot');
@@ -524,7 +530,7 @@
     return rw + ' ft Road' + (PREMIUM_ROADS.includes(rw) ? ' (Premium)' : '');
   }
 
-  downloadBtn.addEventListener('click', () => {
+  downloadBtn.addEventListener('click', async () => {
     const township = document.getElementById('townshipName').value.trim();
     const clientName = document.getElementById('clientName').value.trim();
     const clientNumber = document.getElementById('clientNumber').value.trim();
@@ -536,6 +542,52 @@
       return;
     }
     requiredHint.style.display = 'none';
+
+    // ---------- Save record to Supabase ----------
+    downloadBtn.disabled = true;
+    downloadBtn.textContent = 'Saving...';
+
+    const rwSel = roadWidth.value;
+    const cornerCheckedVal = cornerPlot.checked;
+    const extraVal = getExtraPercent();
+    const rateVal = parseFloat(ratePerSqYd.value) || 0;
+    const sizeVal = parseFloat(plotSize.value) || 0;
+    const agRateVal = parseFloat(agreementRate.value) || 0;
+    const loanPctVal = parseFloat(loanPercent.value) || 0;
+
+    const totalRateVal = rateVal * sizeVal * (1 + extraVal / 100);
+    const agreementValueVal = agRateVal * sizeVal;
+    const loanAmountVal = agreementValueVal * (loanPctVal / 100);
+    const chequeAmountVal = agreementValueVal - loanAmountVal;
+    const netAmountVal = totalRateVal - agreementValueVal;
+
+    const { error: dbError } = await supabaseClient.from('quotations').insert([{
+      township_name: township,
+      client_name: clientName,
+      client_number: clientNumber,
+      executive_name: executiveName || null,
+      plot_type: plotType,
+      road_width: rwSel,
+      corner_plot: plotType === 'commercial' ? false : cornerCheckedVal,
+      extra_percent: extraVal,
+      rate_per_sqyd: rateVal,
+      plot_size: sizeVal,
+      total_market_value: totalRateVal,
+      agreement_rate: agRateVal,
+      agreement_value: agreementValueVal,
+      loan_percent: loanPctVal,
+      loan_amount: loanAmountVal,
+      cheque_amount: chequeAmountVal,
+      net_amount: netAmountVal
+    }]);
+
+    if (dbError) {
+      console.error('Supabase insert failed:', dbError.message);
+      // PDF download continues even if the database save fails
+    }
+
+    downloadBtn.disabled = false;
+    downloadBtn.textContent = '⬇ Download Quotation (PDF)';
 
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'pt', format: 'a4' });

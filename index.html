@@ -543,10 +543,7 @@
     }
     requiredHint.style.display = 'none';
 
-    // ---------- Save record to Supabase ----------
-    downloadBtn.disabled = true;
-    downloadBtn.textContent = 'Saving...';
-
+    // ---------- Save record to Supabase (silent background save) ----------
     const rwSel = roadWidth.value;
     const cornerCheckedVal = cornerPlot.checked;
     const extraVal = getExtraPercent();
@@ -585,9 +582,6 @@
       console.error('Supabase insert failed:', dbError.message);
       // PDF download continues even if the database save fails
     }
-
-    downloadBtn.disabled = false;
-    downloadBtn.textContent = '⬇ Download Quotation (PDF)';
 
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'pt', format: 'a4' });

@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plot Price Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root{
+    --ink:#1c2b24;
+    --paper:#f6f4ee;
+    --card:#ffffff;
+    --line:#dcd6c8;
+    --gold:#b8863b;
+    --green:#2f5d4f;
+    --green-dark:#20423a;
+    --red:#9c3b3b;
+    --muted:#6b6558;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Tahoma, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    padding:24px 14px 60px;
+  }
+  .wrap{max-width:720px;margin:0 auto;}
+  header{
+    text-align:center;
+    margin-bottom:22px;
+  }
+  header .eyebrow{
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--gold);
+    font-weight:700;
+  }
+  header h1{
+    margin:6px 0 4px;
+    font-size:26px;
+    color:var(--green-dark);
+    font-weight:800;
+  }
+  header p{
+    margin:0;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:18px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h2{
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--green);
+    margin:0 0 14px;
+    padding-bottom:8px;
+    border-bottom:1px solid var(--line);
+  }
+  .row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-bottom:14px;
+  }
+  @media (max-width:520px){
+    .row{grid-template-columns:1fr;}
+  }
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink);
+    margin-bottom:6px;
+  }
+  input[type=number], select{
+    width:100%;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:14.5px;
+    background:#fdfcf9;
+    color:var(--ink);
+  }
+  input[type=number]:focus, select:focus{
+    outline:2px solid var(--green);
+    outline-offset:1px;
+  }
+  .toggle-group{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .toggle-btn{
+    flex:1;
+    min-width:120px;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:#fdfcf9;
+    cursor:pointer;
+    text-align:center;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--muted);
+    transition:all .15s;
+  }
+  .toggle-btn.active{
+    background:var(--green);
+    border-color:var(--green);
+    color:#fff;
+  }
+  .checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 12px;
+    border:1px dashed var(--line);
+    border-radius:8px;
+    background:#fbfaf6;
+  }
+  .checkbox-row input{width:16px;height:16px;}
+  .checkbox-row span{font-size:13px;color:var(--muted);}
+  .note{
+    font-size:11.5px;
+    color:var(--muted);
+    margin-top:4px;
+    line-height:1.5;
+  }
+  .extra-badge{
+    display:inline-block;
+    margin-top:10px;
+    padding:6px 12px;
+    border-radius:20px;
+    background:#efe6d0;
+    color:var(--gold);
+    font-size:12.5px;
+    font-weight:700;
+  }
+  .results{
+    background:var(--green-dark);
+    color:#f4f1e8;
+    border-radius:12px;
+    padding:22px;
+  }
+  .results h2{
+    color:#e8dcc0;
+    border-bottom-color:rgba(255,255,255,.15);
+  }
+  .result-line{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:10px 0;
+    border-bottom:1px solid rgba(255,255,255,.1);
+  }
+  .result-line:last-child{border-bottom:none;}
+  .result-line .lbl{
+    font-size:13px;
+    color:#cfc7ad;
+  }
+  .result-line .val{
+    font-size:16px;
+    font-weight:700;
+    color:#fff;
+  }
+  .result-line.highlight .val{
+    color:#e0b563;
+    font-size:19px;
+  }
+  .result-line.split .val{color:#8fc9b0;}
+  .divider-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:#a79f86;
+    margin:16px 0 4px;
+  }
+  footer{
+    text-align:center;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:20px;
+  }
+  .btn-row{
+    display:flex;
+    gap:10px;
+    margin-top:6px;
+  }
+  .download-btn{
+    flex:2;
+    padding:14px;
+    border:none;
+    border-radius:8px;
+    background:var(--gold);
+    color:#2a1e0c;
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:.02em;
+    cursor:pointer;
+    transition:filter .15s;
+  }
+  .download-btn:hover{filter:brightness(1.06);}
+  .download-btn:active{filter:brightness(0.95);}
+  .clear-btn{
+    flex:1;
+    padding:14px;
+    border:1px solid var(--red);
+    border-radius:8px;
+    background:#fff;
+    color:var(--red);
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    transition:all .15s;
+  }
+  .clear-btn:hover{background:var(--red);color:#fff;}
+  .required-hint{
+    font-size:11.5px;
+    color:var(--red);
+    margin-top:8px;
+    display:none;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Real Estate Deal Sheet</div>
+    <h1>Plot Price Calculator</h1>
+    <p>Rate, extra %, agreement value aur loan/cheque split — sab ek jagah</p>
+  </header>
+
+  <!-- QUOTATION DETAILS -->
+  <div class="card">
+    <h2>Quotation Details</h2>
+    <div class="row">
+      <div>
+        <label for="townshipName">Township Name</label>
+        <input type="text" id="townshipName">
+      </div>
+      <div>
+        <label for="executiveName">Executive Name</label>
+        <input type="text" id="executiveName">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="clientName">Client Name</label>
+        <input type="text" id="clientName">
+      </div>
+      <div>
+        <label for="clientNumber">Client Number</label>
+        <input type="text" id="clientNumber">
+      </div>
+    </div>
+    <div class="required-hint" id="requiredHint">Township, Client Name aur Client Number bharna zaroori hai PDF ke liye.</div>
+  </div>
+
+  <!-- PLOT DETAILS -->
+  <div class="card">
+    <h2>Plot Details</h2>
+
+    <div class="row">
+      <div>
+        <label>Plot Type</label>
+        <div class="toggle-group" id="plotTypeGroup">
+          <div class="toggle-btn active" data-val="residential">Residential</div>
+          <div class="toggle-btn" data-val="commercial">Commercial</div>
+        </div>
+      </div>
+      <div>
+        <label for="roadWidth">Road / Location</label>
+        <select id="roadWidth">
+          <option value="" disabled selected>-- Select Road Width --</option>
+          <optgroup label="Normal Rate">
+            <option value="30">30 ft Road</option>
+            <option value="40">40 ft Road</option>
+            <option value="50">50 ft Road</option>
+            <option value="60">60 ft Road</option>
+            <option value="70">70 ft Road</option>
+          </optgroup>
+          <optgroup label="Premium Rate (+25%)">
+            <option value="80">80 ft Road</option>
+            <option value="100">100 ft Road</option>
+            <option value="110">110 ft Road</option>
+            <option value="120">120 ft Road</option>
+            <option value="130">130 ft Road</option>
+            <option value="140">140 ft Road</option>
+            <option value="150">150 ft Road</option>
+            <option value="160">160 ft Road</option>
+            <option value="170">170 ft Road</option>
+            <option value="180">180 ft Road</option>
+            <option value="190">190 ft Road</option>
+            <option value="200">200 ft Road</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:6px;">
+      <div id="cornerWrap">
+        <label>&nbsp;</label>
+        <div class="checkbox-row">
+          <input type="checkbox" id="cornerPlot">
+          <span>Corner Plot hai (normal road par +5% extra lagega)</span>
+        </div>
+      </div>
+      <div></div>
+    </div>
+    <div class="note">Commercial plot par location/corner chahe jo bhi ho — hamesha flat 30% extra lagega.</div>
+    <div id="extraBadge" class="extra-badge">Extra: 0%</div>
+  </div>
+
+  <!-- RATE & SIZE -->
+  <div class="card">
+    <h2>Rate &amp; Size</h2>
+    <div class="row">
+      <div>
+        <label for="ratePerSqYd">Market Rate (₹ / Sq. Yard)</label>
+        <input type="number" id="ratePerSqYd" placeholder="e.g. 25960">
+      </div>
+      <div>
+        <label for="plotSize">Plot Size (Sq. Yard)</label>
+        <input type="number" id="plotSize" placeholder="e.g. 400">
+      </div>
+    </div>
+  </div>
+
+  <!-- AGREEMENT & LOAN -->
+  <div class="card">
+    <h2>Agreement &amp; Loan</h2>
+    <div class="row">
+      <div>
+        <label for="agreementRate">Agreement Rate (₹ / Sq. Yard)</label>
+        <input type="number" id="agreementRate" placeholder="e.g. 18000">
+      </div>
+      <div>
+        <label for="loanPercent">Loanable %</label>
+        <select id="loanPercent">
+          <option value="" disabled selected>-- Select Loan % --</option>
+          <option value="50">50%</option>
+          <option value="60">60%</option>
+          <option value="70">70%</option>
+          <option value="80">80%</option>
+          <option value="90">90%</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card results">
+    <h2>Calculation</h2>
+
+    <div class="result-line">
+      <span class="lbl">Extra % Applied</span>
+      <span class="val" id="outExtra">0%</span>
+    </div>
+    <div class="result-line highlight">
+      <span class="lbl">Total Market Value (Rate + Extra)</span>
+      <span class="val" id="outTotalRate">₹0</span>
+    </div>
+
+    <div class="divider-label">Agreement Value (Registry)</div>
+    <div class="result-line">
+      <span class="lbl">Agreement Value</span>
+      <span class="val" id="outAgreement">₹0</span>
+    </div>
+
+    <div class="divider-label">Client Payment Split</div>
+    <div class="result-line split">
+      <span class="lbl">Loan Amount</span>
+      <span class="val" id="outLoan">₹0</span>
+    </div>
+    <div class="result-line split">
+      <span class="lbl">Cheque / Online (1 No.)</span>
+      <span class="val" id="outCheque">₹0</span>
+    </div>
+    <div class="result-line">
+      <span class="lbl">Total Received (Loan + Cheque)</span>
+      <span class="val" id="outTotalReceived">₹0</span>
+    </div>
+
+    <div class="divider-label">Balance</div>
+    <div class="result-line highlight">
+      <span class="lbl">Net Amount (2 No. — Total Value − Agreement)</span>
+      <span class="val" id="outNet">₹0</span>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="download-btn" id="downloadBtn">⬇ Download Quotation (PDF)</button>
+    <button class="clear-btn" id="clearBtn">✕ Clear All</button>
+  </div>
+
+  <footer>Sabhi amounts Indian Rupees (₹) mein hain — rounded to nearest rupee.</footer>
+</div>
+
+<script>
+  const plotTypeGroup = document.getElementById('plotTypeGroup');
+  const roadWidth = document.getElementById('roadWidth');
+  const cornerPlot = document.getElementById('cornerPlot');
+  const cornerWrap = document.getElementById('cornerWrap');
+  const ratePerSqYd = document.getElementById('ratePerSqYd');
+  const plotSize = document.getElementById('plotSize');
+  const agreementRate = document.getElementById('agreementRate');
+  const loanPercent = document.getElementById('loanPercent');
+  const extraBadge = document.getElementById('extraBadge');
+
+  let plotType = 'residential';
+
+  plotTypeGroup.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      plotTypeGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      plotType = btn.dataset.val;
+      calculate();
+    });
+  });
+
+  const PREMIUM_ROADS = ['80','100','110','120','130','140','150','160','170','180','190','200'];
+
+  function fmt(n){
+    if (isNaN(n)) n = 0;
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+  }
+
+  function getExtraPercent(){
+    if (plotType === 'commercial') {
+      cornerWrap.style.opacity = 0.4;
+      cornerPlot.disabled = true;
+      return 30;
+    }
+    cornerWrap.style.opacity = 1;
+    cornerPlot.disabled = false;
+
+    const rw = roadWidth.value;
+    if (PREMIUM_ROADS.includes(rw)) {
+      return 25; // residential premium road (max cap 25%), commercial stays 30%
+    }
+    // normal road (30-70ft)
+    return cornerPlot.checked ? 5 : 0;
+  }
+
+  function calculate(){
+    const extra = getExtraPercent();
+    extraBadge.textContent = 'Extra: ' + extra + '%';
+
+    const rate = parseFloat(ratePerSqYd.value) || 0;
+    const size = parseFloat(plotSize.value) || 0;
+    const agRate = parseFloat(agreementRate.value) || 0;
+    const loanPct = parseFloat(loanPercent.value) || 0;
+
+    const totalRate = rate * size * (1 + extra/100);
+    const agreementValue = agRate * size;
+    const loanAmount = agreementValue * (loanPct/100);
+    const chequeAmount = agreementValue - loanAmount;
+    const totalReceived = loanAmount + chequeAmount;
+    const netAmount = totalRate - agreementValue;
+
+    document.getElementById('outExtra').textContent = extra + '%';
+    document.getElementById('outTotalRate').textContent = fmt(totalRate);
+    document.getElementById('outAgreement').textContent = fmt(agreementValue);
+    document.getElementById('outLoan').textContent = fmt(loanAmount);
+    document.getElementById('outCheque').textContent = fmt(chequeAmount);
+    document.getElementById('outTotalReceived').textContent = fmt(totalReceived);
+    document.getElementById('outNet').textContent = fmt(netAmount);
+  }
+
+  [roadWidth, cornerPlot, ratePerSqYd, plotSize, agreementRate, loanPercent].forEach(el => {
+    el.addEventListener('input', calculate);
+    el.addEventListener('change', calculate);
+  });
+
+  calculate();
+
+  // ---------------- CLEAR ALL ----------------
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    // reset plot type toggle to Residential
+    plotTypeGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    plotTypeGroup.querySelector('[data-val="residential"]').classList.add('active');
+    plotType = 'residential';
+
+    roadWidth.value = '';
+    cornerPlot.checked = false;
+
+    ratePerSqYd.value = '';
+    plotSize.value = '';
+    agreementRate.value = '';
+    loanPercent.value = '';
+
+    document.getElementById('townshipName').value = '';
+    document.getElementById('clientName').value = '';
+    document.getElementById('clientNumber').value = '';
+    document.getElementById('executiveName').value = '';
+
+    requiredHint.style.display = 'none';
+    calculate();
+  });
+
+  // ---------------- PDF QUOTATION GENERATION ----------------
+  const downloadBtn = document.getElementById('downloadBtn');
+  const requiredHint = document.getElementById('requiredHint');
+
+  // jsPDF's built-in fonts (helvetica) don't have the ₹ glyph — it renders broken/overlapping.
+  // Use "Rs. " prefix inside the PDF instead; the on-screen calculator still shows ₹ fine.
+  function pdfFmt(n){
+    if (isNaN(n)) n = 0;
+    return 'Rs. ' + Math.round(n).toLocaleString('en-IN');
+  }
+
+  function roadLabel(rw){
+    return rw + ' ft Road' + (PREMIUM_ROADS.includes(rw) ? ' (Premium)' : '');
+  }
+
+  downloadBtn.addEventListener('click', () => {
+    const township = document.getElementById('townshipName').value.trim();
+    const clientName = document.getElementById('clientName').value.trim();
+    const clientNumber = document.getElementById('clientNumber').value.trim();
+    const executiveName = document.getElementById('executiveName').value.trim();
+
+    if (!township || !clientName || !clientNumber) {
+      requiredHint.style.display = 'block';
+      requiredHint.scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+    requiredHint.style.display = 'none';
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const marginX = 48;
+    const contentW = pageW - marginX * 2;
+    let y = 56;
+
+    const BLACK = [0, 0, 0];
+    const GREY = [110, 110, 110];
+    const LINE = [0, 0, 0];
+
+    // ---------- Gather calc values ----------
+    const plotTypeLabel = plotType === 'commercial' ? 'Commercial' : 'Residential';
+    const rw = roadWidth.value;
+    const cornerChecked = cornerPlot.checked;
+    const extra = getExtraPercent();
+    const rate = parseFloat(ratePerSqYd.value) || 0;
+    const size = parseFloat(plotSize.value) || 0;
+    const agRate = parseFloat(agreementRate.value) || 0;
+    const loanPct = parseFloat(loanPercent.value) || 0;
+
+    const totalRate = rate * size * (1 + extra / 100);
+    const agreementValue = agRate * size;
+    const loanAmount = agreementValue * (loanPct / 100);
+    const chequeAmount = agreementValue - loanAmount;
+    const netAmount = totalRate - agreementValue;
+
+    const today = new Date();
+    const dateStr = today.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const expiry = new Date(today.getTime() + 15 * 24 * 60 * 60 * 1000);
+    const expiryStr = expiry.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const quoteNo = 'PQ-' + today.getTime().toString().slice(-7);
+
+    // ---------- Header ----------
+    doc.setTextColor(...BLACK);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text(township, marginX, y);
+
+    doc.setFontSize(22);
+    doc.text('QUOTE', pageW - marginX, y, { align: 'right' });
+
+    y += 16;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(...GREY);
+    doc.text('Plot Sale Quotation', marginX, y);
+
+    y += 26;
+    doc.setFontSize(10);
+    doc.setTextColor(...BLACK);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DATE :', pageW - marginX - 150, y, { align: 'left' });
+    doc.setFont('helvetica', 'normal');
+    doc.text(dateStr, pageW - marginX, y, { align: 'right' });
+
+    y += 16;
+    doc.setFont('helvetica', 'bold');
+    doc.text('QUOTE NO :', pageW - marginX - 150, y, { align: 'left' });
+    doc.setFont('helvetica', 'normal');
+    doc.text('#' + quoteNo, pageW - marginX, y, { align: 'right' });
+
+    y += 16;
+    doc.setFont('helvetica', 'bold');
+    doc.text('VALID TILL :', pageW - marginX - 150, y, { align: 'left' });
+    doc.setFont('helvetica', 'normal');
+    doc.text(expiryStr, pageW - marginX, y, { align: 'right' });
+
+    // ---------- TO / Prepared by ----------
+    y = 170;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.text('TO :', marginX, y);
+    doc.text('PREPARED BY :', pageW - marginX - 200, y);
+
+    y += 18;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11.5);
+    doc.text(clientName, marginX, y);
+    doc.text(executiveName || '-', pageW - marginX - 200, y);
+
+    y += 16;
+    doc.setFontSize(10.5);
+    doc.setTextColor(...GREY);
+    doc.text('Phone : ' + clientNumber, marginX, y);
+    doc.text(township, pageW - marginX - 200, y);
+    doc.setTextColor(...BLACK);
+
+    y += 32;
+
+    // ---------- Table 1: Plot Details ----------
+    doc.autoTable({
+      startY: y,
+      margin: { left: marginX, right: marginX },
+      head: [['PLOT PARTICULARS', 'DETAILS']],
+      body: [
+        ['Plot Type', plotTypeLabel],
+        ['Road / Location', roadLabel(rw)],
+        ['Corner Plot', plotType === 'commercial' ? 'N/A' : (cornerChecked ? 'Yes' : 'No')],
+        ['Extra % Applied', extra + '%'],
+        ['Market Rate (per Sq. Yard)', pdfFmt(rate)],
+        ['Plot Size', size + ' Sq. Yard'],
+      ],
+      foot: [['TOTAL MARKET VALUE', pdfFmt(totalRate)]],
+      theme: 'grid',
+      styles: {
+        font: 'helvetica', fontSize: 10, cellPadding: 7,
+        lineColor: LINE, lineWidth: 0.75, textColor: BLACK
+      },
+      headStyles: { fillColor: [255, 255, 255], textColor: BLACK, fontStyle: 'bold', lineWidth: 0.75 },
+      footStyles: { fillColor: [255, 255, 255], textColor: BLACK, fontStyle: 'bold', fontSize: 11, lineWidth: 0.75 },
+      columnStyles: { 0: { cellWidth: contentW * 0.6 }, 1: { halign: 'right', cellWidth: contentW * 0.4 } },
+    });
+
+    y = doc.lastAutoTable.finalY + 26;
+
+    // ---------- Table 2: Agreement & Payment ----------
+    doc.autoTable({
+      startY: y,
+      margin: { left: marginX, right: marginX },
+      head: [['AGREEMENT & PAYMENT BREAKUP', 'AMOUNT']],
+      body: [
+        ['Agreement Rate (per Sq. Yard)', pdfFmt(agRate)],
+        ['Agreement Value', pdfFmt(agreementValue)],
+        ['Loanable %', loanPct + '%'],
+        ['Loan Amount', pdfFmt(loanAmount)],
+        ['Cheque / Online Payment (1 No.)', pdfFmt(chequeAmount)],
+        ['Total Received (Loan + Cheque)', pdfFmt(loanAmount + chequeAmount)],
+      ],
+      foot: [['NET AMOUNT (2 NO.)', pdfFmt(netAmount)]],
+      theme: 'grid',
+      styles: {
+        font: 'helvetica', fontSize: 10, cellPadding: 7,
+        lineColor: LINE, lineWidth: 0.75, textColor: BLACK
+      },
+      headStyles: { fillColor: [255, 255, 255], textColor: BLACK, fontStyle: 'bold', lineWidth: 0.75 },
+      footStyles: { fillColor: [255, 255, 255], textColor: BLACK, fontStyle: 'bold', fontSize: 11, lineWidth: 0.75 },
+      columnStyles: { 0: { cellWidth: contentW * 0.6 }, 1: { halign: 'right', cellWidth: contentW * 0.4 } },
+    });
+
+    y = doc.lastAutoTable.finalY + 26;
+
+    // ---------- Instructions ----------
+    if (y > pageH - 220) { doc.addPage(); y = 56; }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.text('INSTRUCTIONS :', marginX, y);
+    y += 16;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...GREY);
+    doc.text('1. This quotation is valid till ' + expiryStr + '. Rates are subject to change after expiry.', marginX, y);
+    y += 14;
+    doc.text('2. Loan amount is indicative and subject to bank/NBFC approval.', marginX, y);
+    y += 14;
+    doc.text('3. Please confirm acceptance of this quote by signing below.', marginX, y);
+    doc.setTextColor(...BLACK);
+
+    y += 26;
+
+    // ---------- Signature table ----------
+    doc.autoTable({
+      startY: y,
+      margin: { left: marginX, right: marginX },
+      head: [['NAME', 'SIGNATURE', 'DATE']],
+      body: [
+        [clientName, '', ''],
+        [executiveName || '-', '', ''],
+      ],
+      theme: 'grid',
+      styles: { font: 'helvetica', fontSize: 10, cellPadding: 14, lineColor: LINE, lineWidth: 0.75, textColor: BLACK },
+      headStyles: { fillColor: [255, 255, 255], textColor: BLACK, fontStyle: 'bold', lineWidth: 0.75 },
+      columnStyles: { 0: { cellWidth: contentW * 0.34 }, 1: { cellWidth: contentW * 0.4 }, 2: { cellWidth: contentW * 0.26 } },
+    });
+
+    y = doc.lastAutoTable.finalY + 30;
+
+    // ---------- Footer ----------
+    if (y > pageH - 90) { doc.addPage(); y = 56; }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('THANK YOU FOR YOUR BUSINESS !', pageW / 2, y, { align: 'center' });
+
+    y += 18;
+    doc.setDrawColor(...LINE);
+    doc.setLineWidth(0.5);
+    doc.line(marginX, y, pageW - marginX, y);
+
+    y += 16;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...GREY);
+    doc.text('Should you have any enquiries concerning this quote, contact ' + (executiveName || 'our executive') + ' on ' + clientNumber, pageW / 2, y, { align: 'center' });
+
+    y += 18;
+    doc.text('Township : ' + township, marginX, y);
+    doc.text('Executive : ' + (executiveName || '-'), pageW - marginX, y, { align: 'right' });
+
+    // ---------- Save ----------
+    const safeClient = clientName.replace(/[^a-zA-Z0-9]/g, '_');
+    doc.save(`Quotation_${safeClient}_${today.getTime()}.pdf`);
+  });
+</script>
+</body>
+</html>
